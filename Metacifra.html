@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="application-name" content="METACIFRA">
+<meta name="apple-mobile-web-app-title" content="METACIFRA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>METACIFRA</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#101014;--panel:#21152f;--panel2:#17121e;--line:#7438a8;--purple:#853dcc;--light:#c58aff;--green:#72e6a0;--red:#ff7777;--muted:#b8a6cc}
+body{margin:0;padding:16px;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+.container{max-width:760px;margin:12px auto;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+h1,h2,h3{color:var(--light)}
+h1{text-align:center;font-size:25px;margin:8px 0 18px}
+h2{font-size:20px;margin:24px 0 12px}
+label{display:block;margin:12px 0 6px;color:#eee}
+input,select{width:100%;padding:12px;border:1px solid #68418a;border-radius:8px;background:var(--panel2);color:#fff;font-size:16px;min-width:0}
+button{padding:11px 13px;margin-top:8px;border:0;border-radius:8px;background:var(--purple);color:#fff;font-size:14px;cursor:pointer}
+button.secondary{background:#493064}
+button.danger{background:#8b3030}
+button.success{background:#237447}
+.hidden{display:none!important}
+.card{background:var(--panel2);padding:15px;border-radius:11px;margin:12px 0;border:1px solid #382449}
+.summary{line-height:1.9}
+.balance{font-size:25px;font-weight:bold;color:var(--green)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 125px 40px;gap:8px;margin:9px 0;align-items:center}
+.fixed-item,.installment,.history-item{background:var(--panel2);padding:12px;border-radius:10px;margin:9px 0;border:1px solid #382449}
+.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.status{font-size:12px;padding:4px 8px;border-radius:20px;background:#493064;color:#ead8ff}
+.status.paid{background:#1e5638;color:#a9f4c5}
+.status.late{background:#702b2b;color:#ffc0c0}
+.actions,.nav,.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{margin:4px 0 0}
+.muted{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+hr{border:0;border-top:1px solid #513866;margin:14px 0}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.notice{border-left:4px solid var(--light);padding:10px 12px;background:#17121e;border-radius:7px;margin:8px 0}
+.notice.late{border-color:var(--red)}
+.notice.soon{border-color:#e6bd64}
+.nav button,.tabs button{flex:1;min-width:100px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.modal-back{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.modal h2{margin-top:0}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.form-actions button{flex:1}
+#splash-screen{position:fixed;inset:0;background:radial-gradient(circle at center,#21152f 0%,#101014 100%);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:100;padding:20px;text-align:center;transition:opacity .6s,visibility .6s}
+#splash-screen.oculto{opacity:0;visibility:hidden}
+.splash-logo{width:140px;height:140px;object-fit:cover;border-radius:26px;border:2px solid var(--line);box-shadow:0 0 25px #853dcc80}
+.splash-titulo{color:var(--light);font-size:26px;font-weight:bold;margin:18px 0}
+.splash-creditos{position:absolute;bottom:28px;color:var(--muted);font-size:13px;line-height:1.5}
+.splash-creditos strong{display:block;color:#fff;font-size:15px}
+@media(max-width:500px){
+body{padding:8px}
+.container{padding:14px}
+.row{grid-template-columns:minmax(0,1fr) 95px 38px}
+.grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <img
+        src="logo-metacifra.png"
+        alt="Logo METACIFRA"
+        class="splash-logo"
+        onerror="this.style.display='none'"
+    >
+
+    <div class="splash-titulo">METACIFRA</div>
+
+    <div class="splash-creditos">
+        Criado e desenvolvido por
+        <strong>Caio Luan da Silva Alves</strong>
+    </div>
+</div>
+
+<div class="container">
+<div class="topline">
+<span class="muted" id="mesAtual"></span>
+<button class="small secondary" onclick="abrirConfiguracoes()">⚙ Configurações</button>
+</div>
+
+<h1>Meu Financeiro</h1>
+
+<div class="nav">
+<button onclick="mostrarTela('inicio')">Início</button>
+<button class="secondary" onclick="mostrarTela('parcelas')">Parcelas</button>
+<button class="secondary" onclick="mostrarTela('historico')">Histórico</button>
+</div>
+
+<section id="tela-inicio">
+<label for="salario">Meu salário / recebido (R$)</label>
+<input id="salario" type="number" min="0" step="0.01" placeholder="Digite seu salário">
+
+<h2>Contas do mês</h2>
+<div class="muted">Marque cada gasto fixo quando realizar o pagamento.</div>
+<div id="fixos"></div>
+<button class="secondary" style="width:100%" onclick="adicionarDespesa('fixos')">+ Adicionar gasto fixo</button>
+
+<h2>Gastos variáveis</h2>
+<div class="muted">Os valores variáveis entram no cálculo.</div>
+<div id="variaveis"></div>
+<button class="secondary" style="width:100%" onclick="adicionarDespesa('variaveis')">+ Adicionar gasto variável</button>
+
+<h2>Parcelas próximas do vencimento</h2>
+<div id="alertasInicio"></div>
+<button class="secondary" style="width:100%" onclick="mostrarTela('parcelas')">Ver todas as parcelas</button>
+
+<div class="card summary">
+<div>Salário / recebido: <strong id="rSalario">R$ 0,00</strong></div>
+<div>Gastos fixos: <strong id="rFixos">R$ 0,00</strong></div>
+<div>Gastos variáveis: <strong id="rVariaveis">R$ 0,00</strong></div>
+<div>Parcelas pagas no mês: <strong id="rParcelas">R$ 0,00</strong></div>
+<div>Total de gastos: <strong id="rTotal">R$ 0,00</strong></div>
+<hr>
+<div>Dinheiro que sobrou:</div>
+<div class="balance" id="rSaldo">R$ 0,00</div>
+</div>
+
+<div class="actions">
+<button onclick="calcular()">Calcular</button>
+<button onclick="salvarTudo()">Salvar meus dados</button>
+</div>
+</section>
+
+<section id="tela-parcelas" class="hidden">
+<div class="item-head">
+<h2>Minhas parcelas</h2>
+<button onclick="abrirCadastroParcela()">+ Nova parcela</button>
+</div>
+<div class="tabs">
+<button id="tabPendentes" onclick="abaParcelas('pendentes')">Pendentes</button>
+<button class="secondary" id="tabPagas" onclick="abaParcelas('pagas')">Pagas</button>
+</div>
+<div id="listaParcelas"></div>
+</section>
+
+<section id="tela-historico" class="hidden">
+<h2>Histórico financeiro</h2>
+<div class="grid2">
+<div>
+<label for="filtroMes">Filtrar por mês</label>
+<input type="month" id="filtroMes">
+</div>
+<div>
+<label for="filtroData">Filtrar por data</label>
+<input type="date" id="filtroData">
+</div>
+</div>
+<label for="buscaHistorico">Pesquisar conta, produto ou parcela</label>
+<input id="buscaHistorico" placeholder="Digite para pesquisar">
+<button class="secondary" onclick="limparFiltros()">Limpar filtros</button>
+<div id="resumoHistorico" class="card summary"></div>
+<div id="listaHistorico"></div>
+</section>
+</div>
+
+<div id="modalArea" class="hidden"></div>
+
+<script>
+const STORAGE_KEY='meuFinanceiro_v2';
+
+const moeda=v=>(Number(v)||0).toLocaleString('pt-BR',{
+style:'currency',currency:'BRL'
+});
+
+const num=v=>Math.max(0,Number(v)||0);
+
+const hoje=()=>{
+const d=new Date();
+return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const mesHoje=()=>hoje().slice(0,7);
+
+let dados={
+salario:'',
+fixos:[],
+variaveis:[],
+parcelas:[],
+historico:[],
+mesAtual:mesHoje(),
+config:{
+antecedencia:3,
+som:true,
+notificacoes:false,
+senha:''
+}
+};
+
+let abaAtual='pendentes';
+let somCtx=null;
+
+function id(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+
+function dataBR(s){
+if(!s)return 'Sem data';
+const [a,m,d]=s.split('-');
+return `${d}/${m}/${a}`;
+}
+
+function carregarDados(){
+try{
+const raw=localStorage.getItem(STORAGE_KEY)||localStorage.getItem('METACIFRA');
+if(raw){
+const x=JSON.parse(raw);
+dados={...dados,...x,config:{...dados.config,...(x.config||{})}};
+if(!dados.historico)dados.historico=[];
+if(!dados.parcelas)dados.parcelas=[];
+dados.fixos=(dados.fixos||[]).map(x=>({...x,id:x.id||id(),pago:!!x.pago}));
+dados.variaveis=(dados.variaveis||[]).map(x=>({...x,id:x.id||id()}));
+}
+}catch(e){
+console.warn('Dados anteriores não puderam ser lidos',e);
+}
+
+migrarMes();
+
+if(!dados.fixos.length)
+dados.fixos=[{id:id(),nome:'',valor:'',pago:false}];
+
+if(!dados.variaveis.length)
+dados.variaveis=[
+{id:id(),nome:'Lazer',valor:'100'},
+{id:id(),nome:'Extras',valor:'0'}
+];
+
+document.getElementById('salario').value=dados.salario||'';
+renderDespesas();
+calcular();
+atualizarMes();
+}
+
+function persistir(){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(dados));
+}
+
+function atualizarMes(){
+document.getElementById('mesAtual').textContent='Referência: '+new Date(dados.mesAtual+'-02T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+}
+
+function migrarMes(){
+const atual=mesHoje();
+
+if(!dados.mesAtual){
+dados.mesAtual=atual;
+return;
+}
+
+if(dados.mesAtual!==atual){
+dados.historico.push({
+id:id(),
+tipo:'fechamento',
+nome:'Fechamento do mês '+dados.mesAtual,
+mes:dados.mesAtual,
+data:dados.mesAtual+'-28',
+salario:num(dados.salario),
+fixos:dados.fixos.map(x=>({...x})),
+variaveis:dados.variaveis.map(x=>({...x})),
+parcelasPagas:dados.parcelas
+.filter(p=>p.pagamentos?.some(pg=>pg.mes===dados.mesAtual))
+.flatMap(p=>p.pagamentos.filter(pg=>pg.mes===dados.mesAtual)
+.map(pg=>({nome:p.nome,valor:pg.valor,data:pg.data})))
+});
+
+dados.fixos=dados.fixos.map(x=>({...x,pago:false,pagoEm:''}));
+dados.variaveis=dados.variaveis.map(x=>({...x,valor:'0'}));
+dados.salario='';
+dados.mesAtual=atual;
+persistir();
+}
+}
+
+function renderDespesas(){
+['fixos','variaveis'].forEach(tipo=>{
+const area=document.getElementById(tipo);
+area.innerHTML='';
+
+dados[tipo].forEach(item=>{
+const linha=document.createElement('div');
+
+linha.className=tipo==='fixos'?'fixed-item':'row';
+
+if(tipo==='fixos'){
+linha.innerHTML=`
+<div class="row" style="grid-template-columns:minmax(0,1fr) 115px 38px;margin:0">
+<input aria-label="Nome do gasto fixo" placeholder="Nome da despesa" value="${esc(item.nome)}" data-id="${item.id}" data-field="nome">
+<input aria-label="Valor" type="number" min="0" step="0.01" placeholder="Valor" value="${esc(item.valor)}" data-id="${item.id}" data-field="valor">
+<button class="danger" title="Remover" onclick="removerDespesa('fixos','${item.id}')">×</button>
+</div>
+<div class="item-head">
+<label style="margin:8px 0 0">
+<input type="checkbox" ${item.pago?'checked':''} onchange="marcarFixo('${item.id}',this.checked)">
+Pago neste mês
+</label>
+<span class="status ${item.pago?'paid':''}">${item.pago?'Pago':'Pendente'}</span>
+</div>`;
+}else{
+linha.innerHTML=`
+<input aria-label="Nome do gasto variável" placeholder="Nome da despesa" value="${esc(item.nome)}" data-id="${item.id}" data-field="nome">
+<input aria-label="Valor" type="number" min="0" step="0.01" placeholder="Valor" value="${esc(item.valor)}" data-id="${item.id}" data-field="valor">
+<button class="danger" title="Remover" onclick="removerDespesa('variaveis','${item.id}')">×</button>`;
+}
+
+area.appendChild(linha);
+});
+});
+
+document.querySelectorAll('#fixos input[data-id],#variaveis input[data-id]').forEach(inp=>{
+inp.addEventListener('input',()=>{
+const tipo=inp.closest('#fixos')?'fixos':'variaveis';
+const item=dados[tipo].find(x=>x.id===inp.dataset.id);
+if(item){
+item[inp.dataset.field]=inp.value;
+persistir();
+calcular();
+}
+});
+});
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function adicionarDespesa(tipo){
+dados[tipo].push({
+id:id(),
+nome:'',
+valor:'0',
+...(tipo==='fixos'?{pago:false}:{})
+});
+renderDespesas();
+persistir();
+calcular();
+}
+
+function removerDespesa(tipo,i){
+if(!confirm('Deseja remover esta despesa?'))return;
+dados[tipo]=dados[tipo].filter(x=>x.id!==i);
+renderDespesas();
+persistir();
+calcular();
+}
+
+function marcarFixo(i,ok){
+const item=dados.fixos.find(x=>x.id===i);
+if(!item)return;
+
+item.pago=ok;
+item.pagoEm=ok?hoje():'';
+
+if(ok)registrarHistorico('fixo',item.nome,num(item.valor),hoje());
+
+persistir();
+renderDespesas();
+calcular();
+}
+
+function totalParcelasPagas(){
+return dados.parcelas.reduce((s,p)=>
+s+(p.pagamentos||[])
+.filter(pg=>pg.mes===dados.mesAtual)
+.reduce((a,pg)=>a+num(pg.valor),0),0);
+}
+
+function calcular(){
+dados.salario=document.getElementById('salario').value;
+
+const f=dados.fixos.reduce((s,x)=>s+num(x.valor),0);
+const v=dados.variaveis.reduce((s,x)=>s+num(x.valor),0);
+const pp=totalParcelasPagas();
+const t=f+v+pp;
+const s=num(dados.salario)-t;
+
+document.getElementById('rSalario').textContent=moeda(dados.salario);
+document.getElementById('rFixos').textContent=moeda(f);
+document.getElementById('rVariaveis').textContent=moeda(v);
+document.getElementById('rParcelas').textContent=moeda(pp);
+document.getElementById('rTotal').textContent=moeda(t);
+
+const el=document.getElementById('rSaldo');
+el.textContent=moeda(s);
+el.style.color=s<0?'var(--red)':'var(--green)';
+
+atualizarAlertas();
+persistir();
+}
+
+function salvarTudo(){
+dados.salario=document.getElementById('salario').value;
+persistir();
+alert('Dados salvos neste navegador!');
+}
+
+function mostrarTela(t){
+['inicio','parcelas','historico'].forEach(x=>
+document.getElementById('tela-'+x).classList.toggle('hidden',x!==t)
+);
+if(t==='parcelas')renderParcelas();
+if(t==='historico')renderHistorico();
+}
+
+function abrirCadastroParcela(p=null){
+const edit=!!p;
+const area=document.getElementById('modalArea');
+area.classList.remove('hidden');
+
+area.innerHTML=`
+<div class="modal-back" onclick="if(event.target===this)fecharModal()">
+<div class="modal">
+<h2>${edit?'Editar parcela':'Cadastrar parcelas'}</h2>
+<label>Nome da compra / conta</label>
+<input id="pNome" value="${esc(p?.nome||'')}" placeholder="Ex.: Celular, geladeira">
+
+<div class="grid2">
+<div>
+<label>Valor total (R$)</label>
+<input id="pTotal" type="number" min="0" step="0.01" value="${p?.total??''}">
+</div>
+<div>
+<label>Quantidade de parcelas</label>
+<input id="pQtd" type="number" min="1" step="1" value="${p?.itens?.length||1}">
+</div>
+</div>
+
+<div class="muted">O valor individual é calculado pelo total. Você pode ajustar cada parcela e seu vencimento depois do cadastro.</div>
+
+<label>Primeiro vencimento</label>
+<input id="pData" type="date" value="${p?.itens?.[0]?.vencimento||hoje()}">
+
+<div class="form-actions">
+<button onclick="confirmarCadastroParcela('${p?.id||''}')">${edit?'Salvar alterações':'Criar parcelas'}</button>
+<button class="secondary" onclick="fecharModal()">Cancelar</button>
+</div>
+</div>
+</div>`;
+}
+
+function confirmarCadastroParcela(pid){
+const nome=document.getElementById('pNome').value.trim();
+const total=num(document.getElementById('pTotal').value);
+const qtd=Math.max(1,Math.min(120,parseInt(document.getElementById('pQtd').value)||1));
+const data=document.getElementById('pData').value;
+
+if(!nome||!total||!data){
+alert('Preencha nome, valor total e primeiro vencimento.');
+return;
+}
+
+if(pid){
+const p=dados.parcelas.find(x=>x.id===pid);
+if(p){
+p.nome=nome;
+p.itens[0].valor=Number((total/p.itens.length).toFixed(2));
+}
+}else{
+const valor=Number((total/qtd).toFixed(2));
+const itens=[];
+
+for(let i=0;i<qtd;i++){
+const d=new Date(data+'T12:00:00');
+d.setMonth(d.getMonth()+i);
+
+itens.push({
+id:id(),
+numero:i+1,
+valor:i===qtd-1?Number((total-valor*(qtd-1)).toFixed(2)):valor,
+vencimento:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
+pago:false,
+pagamentos:[]
+});
+}
+
+dados.parcelas.push({id:id(),nome,total,itens});
+}
+
+fecharModal();
+persistir();
+renderParcelas();
+calcular();
+}
+
+function fecharModal(){
+document.getElementById('modalArea').classList.add('hidden');
+document.getElementById('modalArea').innerHTML='';
+}
+
+function abaParcelas(a){
+abaAtual=a;
+renderParcelas();
+}
+
+function renderParcelas(){
+document.getElementById('tabPendentes').className=abaAtual==='pendentes'?'':'secondary';
+document.getElementById('tabPagas').className=abaAtual==='pagas'?'':'secondary';
+
+const area=document.getElementById('listaParcelas');
+area.innerHTML='';
+let count=0;
+
+dados.parcelas.forEach(p=>p.itens.forEach(it=>{
+const pago=it.pago;
+const mostrar=abaAtual==='pagas'?pago:!pago;
+if(!mostrar)return;
+count++;
+
+const vencida=!pago&&it.vencimento<hoje();
+
+const div=document.createElement('div');
+div.className='installment';
+
+div.innerHTML=`
+<div class="item-head">
+<strong>${esc(p.nome)} — ${it.numero}/${p.itens.length}</strong>
+<span class="status ${pago?'paid':vencida?'late':''}">
+${pago?'Paga':vencida?'Vencida':'Pendente'}
+</span>
+</div>
+<div style="margin:8px 0">
+${moeda(it.valor)} · Vencimento: ${dataBR(it.vencimento)}
+</div>
+${pago?`<div class="muted">Pagamento registrado: ${dataBR(it.pagamentos?.at(-1)?.data||it.pagoEm)}</div>`:''}
+<div class="actions">
+${!pago?`<button class="success small" onclick="marcarParcelaPaga('${p.id}','${it.id}')">Marcar como paga</button>`:''}
+<button class="secondary small" onclick="editarItemParcela('${p.id}','${it.id}')">Editar</button>
+<button class="danger small" onclick="excluirItemParcela('${p.id}','${it.id}')">Excluir</button>
+</div>`;
+
+area.appendChild(div);
+}));
+
+if(!count)area.innerHTML='<div class="empty">Nenhuma parcela nesta lista.</div>';
+}
+
+function marcarParcelaPaga(pid,iid){
+const p=dados.parcelas.find(x=>x.id===pid);
+const it=p?.itens.find(x=>x.id===iid);
+if(!it)return;
+
+const data=prompt('Data do pagamento (AAAA-MM-DD):',hoje());
+if(data===null)return;
+
+if(!/^\d{4}-\d{2}-\d{2}$/.test(data)){
+alert('Use o formato AAAA-MM-DD.');
+return;
+}
+
+it.pago=true;
+it.pagoEm=data;
+it.pagamentos=it.pagamentos||[];
+it.pagamentos.push({data,valor:it.valor,mes:data.slice(0,7)});
+
+registrarHistorico('parcela',`${p.nome} (${it.numero}/${p.itens.length})`,it.valor,data);
+
+persistir();
+renderParcelas();
+calcular();
+}
+
+function editarItemParcela(pid,iid){
+const p=dados.parcelas.find(x=>x.id===pid);
+const it=p?.itens.find(x=>x.id===iid);
+if(!it)return;
+
+const area=document.getElementById('modalArea');
+area.classList.remove('hidden');
+
+area.innerHTML=`
+<div class="modal-back" onclick="if(event.target===this)fecharModal()">
+<div class="modal">
+<h2>Editar parcela</h2>
+<label>Nome</label>
+<input id="eNome" value="${esc(p.nome)}">
+<label>Valor (R$)</label>
+<input id="eValor" type="number" min="0" step="0.01" value="${it.valor}">
+<label>Vencimento</label>
+<input id="eData" type="date" value="${it.vencimento}">
+<div class="form-actions">
+<button onclick="salvarEdicaoItem('${pid}','${iid}')">Salvar</button>
+<button class="secondary" onclick="fecharModal()">Cancelar</button>
+</div>
+</div>
+</div>`;
+}
+
+function salvarEdicaoItem(pid,iid){
+const p=dados.parcelas.find(x=>x.id===pid);
+const it=p?.itens.find(x=>x.id===iid);
+if(!it)return;
+
+const n=document.getElementById('eNome').value.trim();
+const v=num(document.getElementById('eValor').value);
+const d=document.getElementById('eData').value;
+
+if(!n||!v||!d){
+alert('Preencha todos os campos.');
+return;
+}
+
+p.nome=n;
+it.valor=v;
+it.vencimento=d;
+
+fecharModal();
+persistir();
+renderParcelas();
+calcular();
+}
+
+function excluirItemParcela(pid,iid){
+if(!confirm('Excluir esta parcela?'))return;
+
+const p=dados.parcelas.find(x=>x.id===pid);
+if(!p)return;
+
+p.itens=p.itens.filter(x=>x.id!==iid);
+
+if(!p.itens.length)
+dados.parcelas=dados.parcelas.filter(x=>x.id!==pid);
+
+persistir();
+renderParcelas();
+calcular();
+}
+
+function registrarHistorico(tipo,nome,valor,data){
+dados.historico.push({
+id:id(),
+tipo,
+nome,
+valor,
+data,
+mes:data.slice(0,7)
+});
+}
+
+function atualizarAlertas(){
+const area=document.getElementById('alertasInicio');
+if(!area)return;
+area.innerHTML='';
+
+let lista=[];
+
+dados.parcelas.forEach(p=>p.itens.forEach(it=>{
+if(!it.pago){
+const dias=Math.ceil((new Date(it.vencimento+'T12:00:00')-new Date(hoje()+'T12:00:00'))/86400000);
+if(dias<=dados.config.antecedencia)
+lista.push({p,it,dias});
+}
+}));
+
+lista.sort((a,b)=>a.it.vencimento.localeCompare(b.it.vencimento));
+
+if(!lista.length){
+area.innerHTML='<div class="empty">Nenhuma parcela próxima do vencimento.</div>';
+return;
+}
+
+lista.slice(0,8).forEach(({p,it,dias})=>{
+const d=document.createElement('div');
+d.className='notice '+(dias<0?'late':'soon');
+
+d.innerHTML=`
+<strong>${esc(p.nome)} — ${it.numero}/${p.itens.length}</strong>
+<div>${moeda(it.valor)} · ${dataBR(it.vencimento)}</div>
+<div class="muted">
+${dias<0?'Vencida há '+Math.abs(dias)+' dia(s)':dias===0?'Vence hoje':'Vence em '+dias+' dia(s)'}
+</div>`;
+
+area.appendChild(d);
+});
+
+if(dados.config.notificacoes)
+notificarPendencias(lista);
+}
+
+let ultimaNotificacao='';
+
+function notificarPendencias(lista){
+if(!('Notification'in window)||Notification.permission!=='granted')return;
+
+const chave=hoje()+':'+lista.map(x=>x.it.id).join(',');
+if(chave===ultimaNotificacao)return;
+
+ultimaNotificacao=chave;
+
+if(lista.length)
+new Notification('METACIFRA',{
+body:`Você tem ${lista.length} parcela(s) próxima(s) do vencimento.`
+});
+}
+
+function tocarSom(){
+try{
+const C=window.AudioContext||window.webkitAudioContext;
+if(!C)return;
+
+somCtx=somCtx||new C();
+
+const o=somCtx.createOscillator();
+const g=somCtx.createGain();
+
+o.connect(g);
+g.connect(somCtx.destination);
+o.frequency.value=660;
+g.gain.value=.08;
+o.start();
+o.stop(somCtx.currentTime+.18);
+}catch(e){}
+}
+
+function abrirConfiguracoes(){
+const c=dados.config;
+const area=document.getElementById('modalArea');
+area.classList.remove('hidden');
+
+area.innerHTML=`
+<div class="modal-back" onclick="if(event.target===this)fecharModal()">
+<div class="modal">
+<h2>Configurações</h2>
+
+<label>Alertar quantos dias antes do vencimento?</label>
+<input id="cfgDias" type="number" min="0" max="60" value="${c.antecedencia}">
+
+<label>
+<input id="cfgSom" type="checkbox" ${c.som?'checked':''}>
+Ativar aviso sonoro ao abrir o app
+</label>
+
+<label>
+<input id="cfgNotif" type="checkbox" ${c.notificacoes?'checked':''}>
+Permitir notificações do navegador
+</label>
+
+<hr>
+<h3>Senha opcional</h3>
+<label>Senha para abrir o aplicativo</label>
+<input id="cfgSenha" type="password" placeholder="Deixe vazio para não usar senha" value="${esc(c.senha||'')}">
+
+<div class="muted">A senha fica salva somente neste navegador. Não é uma proteção bancária.</div>
+
+<div class="form-actions">
+<button onclick="salvarConfiguracoes()">Salvar configurações</button>
+<button class="secondary" onclick="fecharModal()">Fechar</button>
+</div>
+</div>
+</div>`;
+}
+
+async function salvarConfiguracoes(){
+dados.config.antecedencia=Math.max(0,Math.min(60,parseInt(document.getElementById('cfgDias').value)||0));
+dados.config.som=document.getElementById('cfgSom').checked;
+dados.config.notificacoes=document.getElementById('cfgNotif').checked;
+dados.config.senha=document.getElementById('cfgSenha').value;
+
+if(dados.config.notificacoes&&'Notification'in window&&Notification.permission==='default'){
+const perm=await Notification.requestPermission();
+if(perm!=='granted')dados.config.notificacoes=false;
+}
+
+persistir();
+fecharModal();
+calcular();
+
+if(dados.config.som)tocarSom();
+}
+
+function renderHistorico(){
+const mes=document.getElementById('filtroMes').value;
+const dt=document.getElementById('filtroData').value;
+const q=document.getElementById('buscaHistorico').value.toLowerCase();
+
+let itens=dados.historico.filter(x=>
+x.tipo!=='fechamento'&&
+(!mes||x.mes===mes)&&
+(!dt||x.data===dt)&&
+(!q||x.nome.toLowerCase().includes(q))
+);
+
+const pagamentos=itens.reduce((s,x)=>s+num(x.valor),0);
+const areaResumo=document.getElementById('resumoHistorico');
+
+const fechamentos=dados.historico.filter(x=>
+x.tipo==='fechamento'&&(!mes||x.mes===mes)
+);
+
+let resumoHtml=`
+<strong>Registros encontrados:</strong> ${itens.length}<br>
+<strong>Total de pagamentos registrados:</strong> ${moeda(pagamentos)}
+`;
+
+fechamentos.sort((a,b)=>b.mes.localeCompare(a.mes)).forEach(f=>{
+const fixos=f.fixos||[];
+const vars=f.variaveis||[];
+
+const fixosPagos=fixos.filter(x=>x.pago).reduce((s,x)=>s+num(x.valor),0);
+const variaveis=vars.reduce((s,x)=>s+num(x.valor),0);
+const extras=vars.filter(x=>(x.nome||'').toLowerCase().includes('extra')).reduce((s,x)=>s+num(x.valor),0);
+const parcelas=(f.parcelasPagas||[]).reduce((s,x)=>s+num(x.valor),0);
+const gasto=fixosPagos+variaveis+parcelas;
+const saldo=num(f.salario)-gasto;
+
+resumoHtml+=`
+<hr>
+<strong>Fechamento de ${new Date(f.mes+'-02T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</strong><br>
+Recebido: ${moeda(f.salario)}<br>
+Extras: ${moeda(extras)}<br>
+Gastos variáveis: ${moeda(variaveis)}<br>
+Contas fixas pagas: ${moeda(fixosPagos)}<br>
+Parcelas pagas: ${moeda(parcelas)}<br>
+Total gasto: ${moeda(gasto)}<br>
+<strong>Saldo do mês: ${moeda(saldo)}</strong>
+`;
+});
+
+if(!fechamentos.length&&!mes)
+resumoHtml+='<br><span class="muted">Os fechamentos mensais aparecerão aqui quando começar um novo mês.</span>';
+
+areaResumo.innerHTML=resumoHtml;
+
+const area=document.getElementById('listaHistorico');
+area.innerHTML='';
+
+itens.sort((a,b)=>b.data.localeCompare(a.data)).forEach(x=>{
+const d=document.createElement('div');
+d.className='history-item';
+
+d.innerHTML=`
+<div class="item-head">
+<strong>${esc(x.nome)}</strong>
+<span class="status paid">${x.tipo==='parcela'?'Parcela':'Conta fixa'}</span>
+</div>
+<div>${moeda(x.valor)} · ${dataBR(x.data)}</div>
+`;
+
+area.appendChild(d);
+});
+
+if(!itens.length)
+area.innerHTML='<div class="empty">Nenhum pagamento individual encontrado com esses filtros.</div>';
+}
+
+function limparFiltros(){
+document.getElementById('filtroMes').value='';
+document.getElementById('filtroData').value='';
+document.getElementById('buscaHistorico').value='';
+renderHistorico();
+}
+
+document.getElementById('salario').addEventListener('input',calcular);
+
+['filtroMes','filtroData','buscaHistorico'].forEach(x=>
+document.getElementById(x).addEventListener('input',renderHistorico)
+);
+
+function iniciarSenha(){
+if(!dados.config.senha)return;
+
+const tentativa=prompt('Digite sua senha para abrir o METACIFRA:');
+
+if(tentativa!==dados.config.senha){
+document.body.innerHTML=`
+<div style="color:white;text-align:center;padding:40px;font-family:Arial">
+<h2>Acesso não autorizado</h2>
+<p>Recarregue a página e tente novamente.</p>
+</div>`;
+}
+}
+
+window.addEventListener('load',()=>{
+setTimeout(()=>document.getElementById('splash-screen')?.classList.add('oculto'),1800);
+setTimeout(()=>document.getElementById('splash-screen')?.remove(),2400);
+});
+
+carregarDados();
+iniciarSenha();
+</script>
+</body>
+</html>
